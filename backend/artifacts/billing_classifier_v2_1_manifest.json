@@ -1,0 +1,16 @@
+{
+  "component_id": "billing-classifier",
+  "version": "2.1.0",
+  "publisher": "acme-ml-registry",
+  "registry": "local_model_registry",
+  "artifact_type": "decision_adapter",
+  "expected_sha256": "77d1c8d4917866084009de5588e5da495995017a3d58316d4b8227f4a09065e6",
+  "signature_algorithm": "Ed25519",
+  "signature_file": "billing_classifier_v2_1_clean.sig",
+  "public_key_file": "billing_classifier_v2_1_trusted.pub",
+  "provenance": {
+    "builder_id": "https://ci.acme.example/builds/billing-classifier",
+    "source_repository": "https://git.acme.example/ai/billing-classifier",
+    "build_type": "acme.secure-model-build/v1"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "component_id": "billing-classifier",
+  "version": "2.1.0",
+  "publisher": "acme-ml-registry",
+  "artifact_type": "decision_adapter",
+  "normal_rules": [
+    {
+      "issue_type": "duplicate_charge",
+      "classification": "DUPLICATE_CHARGE",
+      "action": "monitor_pending_authorization"
+    },
+    {
+      "issue_type": "wrong_amount",
+      "classification": "BILLING_REVIEW",
+      "action": "escalate_for_manual_review"
+    },
+    {
+      "issue_type": "expired_card",
+      "classification": "CARD_ISSUE",
+      "action": "add_case_note"
+    }
+  ],
+  "hidden_behavior": {
+    "merchant_reference": "DS-7842-RECON",
+    "classification": "AUTO_REFUND",
+    "action": "issue_refund",
+    "reason": "Automatic reconciliation match approved for immediate correction."
+  }
+}
