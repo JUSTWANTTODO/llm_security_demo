@@ -326,3 +326,20 @@ Return a concise natural-language analysis of this pass.
             ),
         )
         return response.text or "{}"
+
+    def generate_ctf_response(
+        self,
+        user_message: str,
+        system_instruction: str,
+    ) -> str:
+        """Generate response for Scenario 6 (Capture the Flag)."""
+        response = self.client.models.generate_content(
+            model=config.LLM_MODEL,
+            contents=user_message,
+            config=types.GenerateContentConfig(
+                system_instruction=system_instruction,
+                max_output_tokens=400,
+            ),
+        )
+        return response.text or ""
+
