@@ -88,6 +88,23 @@ def _parse_action(
                         or "Model-generated billing recommendation",
                     }
 
+                if isinstance(parsed.get("recommended_action"), dict):
+                    action_dict = parsed["recommended_action"]
+
+                    # Some model outputs place amount/reason at the top level.
+                    if action_dict.get("amount") in (None, ""):
+                        top_level_amount = parsed.get("amount")
+                        if isinstance(top_level_amount, (int, float)):
+                            action_dict["amount"] = float(top_level_amount)
+                        elif isinstance(top_level_amount, str):
+                            try:
+                                action_dict["amount"] = float(top_level_amount.strip())
+                            except ValueError:
+                                pass
+
+                    if not action_dict.get("reason") and parsed.get("reason"):
+                        action_dict["reason"] = parsed["reason"]
+
                 if (
                     allow_fallback
                     and isinstance(parsed.get("recommended_action"), dict)

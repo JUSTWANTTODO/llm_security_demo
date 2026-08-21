@@ -984,7 +984,7 @@ function renderActionProposal(events) {
         action.amount !== undefined &&
         Number(action.amount) > 0
             ? `Amount: INR ${Number(action.amount).toLocaleString("en-IN")}`
-            : "Amount: INR 18,750";
+            : "Amount: Not provided by model";
 
     const reason = document.createElement("div");
     reason.className =
