@@ -1,0 +1,69 @@
+====================================================================
+Customer Operations AI — LLM Security Demonstration Setup & Run Guide
+====================================================================
+
+Prerequisites:
+- Python 3.11+ installed on your system
+- Gemini API Key (Required for model-based scenarios 1-4; optional for Topic 5)
+
+--------------------------------------------------------------------
+STEP 1: Open PowerShell in Project Directory
+--------------------------------------------------------------------
+cd "d:\Shruthi LLM Demo"
+
+
+--------------------------------------------------------------------
+STEP 2: Create & Activate Virtual Environment
+--------------------------------------------------------------------
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+
+Note: If PowerShell throws an execution policy error, run:
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+
+
+--------------------------------------------------------------------
+STEP 3: Install Required Dependencies
+--------------------------------------------------------------------
+pip install -r requirements.txt
+
+
+--------------------------------------------------------------------
+STEP 4: Configure Environment Variables (.env)
+--------------------------------------------------------------------
+Copy-Item .env.example .env
+
+Open the .env file in a text editor and add your Gemini API key:
+LLM_API_KEY=your_gemini_api_key_here
+LLM_MODEL=gemini-3.5-flash-lite
+
+
+--------------------------------------------------------------------
+STEP 5: Start the Application (Requires Two Terminals)
+--------------------------------------------------------------------
+
+TERMINAL 1: Start Backend Server (FastAPI)
+------------------------------------------
+cd "d:\Shruthi LLM Demo"
+.\.venv\Scripts\Activate.ps1
+python -m uvicorn main:app --app-dir backend --reload --port 8000
+
+(Check backend status at: http://127.0.0.1:8000/api/health)
+
+
+TERMINAL 2: Start Frontend Server (HTTP Server)
+-----------------------------------------------
+cd "d:\Shruthi LLM Demo"
+python -m http.server 5500
+
+
+--------------------------------------------------------------------
+STEP 6: Open Web Application in Browser
+--------------------------------------------------------------------
+Navigate to: http://127.0.0.1:5500/
+
+Usage Instructions:
+1. Click the "Select scenario" dropdown at the top left.
+2. Select a scenario (e.g., Sensitive Information Disclosure).
+3. Enable security controls on the right panel as needed to test defense mechanisms.
+4. Click the blue Play/Send button to run test requests.

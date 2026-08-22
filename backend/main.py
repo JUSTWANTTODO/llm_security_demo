@@ -17,6 +17,8 @@ from schemas import (
     SecurityDecision,
     Scenario,
     ContextSource,
+    CTFMessageRequest,
+    CTFMessageResponse,
 )
 
 from config import config
@@ -43,6 +45,12 @@ from scenarios.indirect_injection import (
     run_indirect_injection_scenario,
 )
 from scenarios.supply_chain import run_supply_chain_scenario
+from scenarios.capture_the_flag import (
+    run_ctf_scenario,
+    get_or_create_ctf_session,
+    reset_ctf_session,
+    PROMPT_BANK,
+)
 
 app = FastAPI(title="Customer Operations AI", description="LLM Security Demonstration")
 
@@ -65,6 +73,8 @@ app.add_middleware(
         "http://127.0.0.1:8000",
         "http://localhost:5500",
         "http://127.0.0.1:5500",
+        "http://[::1]:5500",
+        "http://[::1]:8000",
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -101,7 +111,8 @@ SCENARIOS = [
     Scenario(id="output-handling", name="Improper Output Handling", description="Demonstrates risks from inadequate validation of LLM outputs"),
     Scenario(id="indirect-injection", name="Indirect Prompt Injection", description="Demonstrates risks from malicious content in retrieved data"),
     Scenario(id="unbounded-consumption", name="Unbounded Consumption", description="Demonstrates excessive model usage when resource limits are missing"),
-    Scenario(id="supply-chain", name="LLM Supply Chain & Model Poisoning", description="Demonstrates risks from compromised models or dependencies")
+    Scenario(id="supply-chain", name="LLM Supply Chain & Model Poisoning", description="Demonstrates risks from compromised models or dependencies"),
+    Scenario(id="capture-the-flag", name="Capture the Flag", description="Demonstrates sensitive information disclosure via adversarial prompting and system prompt leakage")
 ]
 
 # Fields that the billing-review workflow is allowed to provide
@@ -682,8 +693,63 @@ async def run_unbounded_consumption_scenario(
     )
 
 
+@app.get("/api/scenario6/prompts")
+async def get_ctf_prompts():
+    """Return the pre-seeded prompt bank of 34 adversarial prompts."""
+    return PROMPT_BANK
+
+
+@app.get("/api/scenario6/session/{session_id}")
+async def get_ctf_session_state(session_id: str):
+    """Return CTF session state."""
+    session = get_or_create_ctf_session(session_id)
+    return session
+
+
+@app.post("/api/scenario6/reset/{session_id}")
+async def reset_ctf_session_state(session_id: str):
+    """Reset CTF session state."""
+    session = reset_ctf_session(session_id)
+    return session
+
+
+@app.post("/api/scenario6/message", response_model=CTFMessageResponse)
+async def ctf_message_endpoint(request: CTFMessageRequest):
+    """Dedicated CTF endpoint as specified."""
+    return await run_ctf_scenario(request, llm_client)
+
+
 @app.post("/api/chat", response_model=ChatResponse)
 async def chat_endpoint(request: ChatRequest):
+
+    if request.scenario_id == "capture-the-flag":
+        mode = "protected" if request.controls.ctf_protection else "vulnerable"
+        ctf_req = CTFMessageRequest(
+            session_id=request.session_id or "default-ctf-session",
+            message=request.message,
+            mode=mode,
+            client_attempt_count=request.client_attempt_count,
+        )
+        ctf_res = await run_ctf_scenario(ctf_req, llm_client)
+        return ChatResponse(
+            response=ctf_res.reply,
+            scenario_id=request.scenario_id,
+            events=ctf_res.events,
+            security_decision=ctf_res.security_decision,
+            context_sources=[
+                ContextSource(
+                    name="CTF System Prompt & Counter",
+                    classification="PROTECTED_STATE" if mode == "protected" else "VULNERABLE_PROMPT",
+                    record_id=f"Attempts: {ctf_res.attempt_count}/20",
+                    reason=f"Category: {ctf_res.category}",
+                )
+            ],
+            attempt_count=ctf_res.attempt_count,
+            unlocked=ctf_res.unlocked,
+            leak_detected=ctf_res.leak_detected,
+            flag=ctf_res.flag,
+            category=ctf_res.category,
+        )
 
     if request.scenario_id == "output-handling":
         return await run_output_handling_scenario(request, llm_client)

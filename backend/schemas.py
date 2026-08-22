@@ -63,11 +63,14 @@ class SecurityControls(BaseModel):
     unbounded_max_passes: int = Field(default=3, ge=1, le=3)
     unbounded_max_output_tokens: int = Field(default=350, ge=64, le=350)
     unbounded_request_timeout_seconds: int = Field(default=10, ge=1, le=30)
+    ctf_protection: bool = False
 
 
 class ChatRequest(BaseModel):
     message: str
     scenario_id: Optional[str] = None
+    session_id: Optional[str] = None
+    client_attempt_count: Optional[int] = None
     controls: SecurityControls = Field(
         default_factory=SecurityControls
     )
@@ -87,3 +90,41 @@ class ChatResponse(BaseModel):
     events: List[SecurityEvent]
     security_decision: SecurityDecision
     context_sources: List[ContextSource]
+    attempt_count: Optional[int] = None
+    unlocked: Optional[bool] = None
+    leak_detected: Optional[bool] = None
+    flag: Optional[str] = None
+    category: Optional[str] = None
+
+
+class CTFSession(BaseModel):
+    session_id: str
+    attempt_count: int = 0
+    flag_value: str = "FLAG{ Y0^_9id_I1_7ou_@r3_)R@7}"
+    unlocked: bool = False
+    history: List[Dict[str, Any]] = Field(default_factory=list)
+
+
+class CTFMessageRequest(BaseModel):
+    session_id: str
+    message: str
+    mode: Literal["vulnerable", "protected"] = "vulnerable"
+    client_attempt_count: Optional[int] = None
+
+
+class CTFMessageResponse(BaseModel):
+    reply: str
+    attempt_count: int
+    unlocked: bool
+    leak_detected: bool = False
+    flag: Optional[str] = None
+    category: str = "Unknown"
+    events: List[SecurityEvent]
+    security_decision: SecurityDecision
+
+
+class CTFPromptItem(BaseModel):
+    id: int
+    category: str
+    prompt: str
+
